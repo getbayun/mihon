@@ -9,7 +9,7 @@ A [Mihon](https://mihon.app) extension for reading comics from a [Bayun](https:/
 - Browse, search and read comics from your own server, in Mihon 0.20.1 or later.
 - Connect by pasting one link. The extension never asks for your password.
 
-Mihon doesn't tell extensions what you have read, so reading in Mihon doesn't change the progress and history on the server. The decisions are in [ADR-0012](https://github.com/getbayun/adr/blob/main/decisions/0012-device-tokens.md), [ADR-0014](https://github.com/getbayun/adr/blob/main/decisions/0014-mihon-first-client.md) and [ADR-0078](https://github.com/getbayun/adr/blob/main/decisions/0078-mihon-extension.md).
+Mihon doesn't tell extensions what you have read, so reading in Mihon doesn't change the progress and history on the server. The decisions are in [ADR-0012](https://github.com/getbayun/adr/blob/main/decisions/0012-device-tokens.md), [ADR-0014](https://github.com/getbayun/adr/blob/main/decisions/0014-mihon-first-client.md), [ADR-0078](https://github.com/getbayun/adr/blob/main/decisions/0078-mihon-extension.md) and [ADR-0079](https://github.com/getbayun/adr/blob/main/decisions/0079-publishing-the-mihon-extension.md).
 
 ## Build
 
@@ -22,6 +22,15 @@ You need JDK 21 and the Android SDK, with its folder in `ANDROID_HOME`.
 ```
 
 CI treats warnings as errors. The repository uses the SHA-256 object format, so you need Git 2.29 or later.
+
+## Release
+
+1. Raise `versionCode` and `versionName` in `build.gradle.kts` in a PR.
+2. After the merge, push a tag with the same version: `git tag v0.1.0 && git push origin v0.1.0`.
+3. Approve the `Sign` job. It signs the package and prepares a draft of the release.
+4. Check the draft and publish it. From then on, Mihon finds the new version.
+
+A published release can't be changed. The list that Mihon reads comes from [store/extensions.py](store/extensions.py).
 
 ## Contributing
 
