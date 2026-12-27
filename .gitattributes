@@ -3,3 +3,5 @@
 *.jar binary
 *.png binary
 *.webp binary
+# Dependabot updates this file with Windows line endings, so Git should leave them alone.
+gradlew.bat -text
