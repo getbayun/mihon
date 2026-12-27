@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="tachiyomi.extension" />
+
+    <!-- Mihon runs the extension. It has no screen, and there is nothing of it to back up. -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Bayun">
+        <meta-data
+            android:name="tachiyomix.name"
+            android:value="Bayun" />
+        <!-- Mixed: what a library holds depends on its owner. -->
+        <meta-data
+            android:name="tachiyomix.contentWarning"
+            android:value="1" />
+        <meta-data
+            android:name="tachiyomix.extensionLib"
+            android:value="1.6" />
+        <meta-data
+            android:name="tachiyomi.extension.class"
+            android:value=".BayunSource" />
+    </application>
+</manifest>
