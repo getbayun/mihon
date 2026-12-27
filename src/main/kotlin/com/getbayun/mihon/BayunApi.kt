@@ -56,6 +56,37 @@ class BayunApi(
             if (cursor != null) addQueryParameter("cursor", cursor)
         }
 
+    suspend fun series(id: String): SeriesDetails = get("series/$id")
+
+    /** All works of a series, in the order of reading. */
+    suspend fun works(seriesId: String): List<Work> {
+        val works = mutableListOf<Work>()
+        var cursor: String? = null
+        do {
+            val part: Listing<Work> =
+                get("works") {
+                    addQueryParameter("series_id", seriesId)
+                    addQueryParameter("limit", LARGEST_PART)
+                    cursor?.let { addQueryParameter("cursor", it) }
+                }
+            works += part.items
+            cursor = part.nextCursor
+        } while (cursor != null)
+        return works
+    }
+
+    /** The addresses of the pages of a work, in its first edition that has pages. */
+    suspend fun pages(workId: String): List<String> {
+        val editions = get<WorkEditions>("works/$workId").editions
+        for (id in editions.flatMap { it.renditions }.map { it.id }) {
+            val rendition = get<Rendition>("renditions/$id")
+            if ("pages" !in rendition.capabilities) continue
+            val address = server().newBuilder().addPathSegments("api/v1/renditions/$id/pages/")
+            return rendition.pages.indices.map { address.build().resolve("$it").toString() }
+        }
+        throw BayunException(NO_PAGES)
+    }
+
     private suspend inline fun <reified T> get(
         path: String,
         parameters: HttpUrl.Builder.() -> Unit = {},
@@ -143,10 +174,14 @@ class BayunApi(
         val json = Json { ignoreUnknownKeys = true }
         val JSON_TYPE = "application/json".toMediaType()
 
+        /** The largest `limit` that the server accepts (ADR-0071). */
+        const val LARGEST_PART = "200"
+
         const val NOT_CONNECTED = "Paste the link from your server in the settings of this extension"
         const val WRONG_LINK = "This isn't a link from a Bayun server"
         const val USED_LINK = "This link was already used or is older than 10 minutes. Create a new one on your server"
         const val DISCONNECTED = "The server doesn't know this device any more. Connect it with a new link"
+        const val NO_PAGES = "Mihon can't show this format"
         const val NOT_BAYUN = "This address isn't a Bayun server, or its version doesn't fit this extension"
 
         fun HttpUrl.isOn(server: HttpUrl) = scheme == server.scheme && host == server.host && port == server.port

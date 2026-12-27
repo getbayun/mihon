@@ -10,11 +10,15 @@ import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
+import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.source.online.HttpSource
 import okhttp3.OkHttpClient
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.ZoneId
 
 /**
  * The comics of one Bayun server, as Mihon sees them.
@@ -58,6 +62,44 @@ class BayunSource :
         val listing = pages.get(page, query.trim())
         return MangasPage(listing.items.map(::manga), hasNextPage = listing.nextCursor != null)
     }
+
+    override suspend fun getMangaUpdate(
+        manga: SManga,
+        chapters: List<SChapter>,
+        fetchDetails: Boolean,
+        fetchChapters: Boolean,
+    ) = SMangaUpdate(
+        manga = if (fetchDetails) details(manga.url) else manga,
+        // The server has the first one at the top, and Mihon expects the last one there.
+        chapters = if (fetchChapters) api.works(manga.url).asReversed().map(::chapter) else chapters,
+    )
+
+    override suspend fun getPageList(chapter: SChapter) =
+        api.pages(chapter.url).mapIndexed { index, address -> Page(index, imageUrl = address) }
+
+    // The server has no website to open yet.
+    override fun getMangaUrl(manga: SManga) = baseUrl
+
+    override fun getChapterUrl(chapter: SChapter) = baseUrl
+
+    private suspend fun details(id: String): SManga {
+        val series = api.series(id)
+        return SManga.create().apply {
+            url = id
+            title = series.title
+            thumbnail_url = series.cover?.let { baseUrl + it.large }
+            description = series.otherTitles.asDescription()
+            initialized = true
+        }
+    }
+
+    private fun chapter(work: Work) =
+        SChapter.create().apply {
+            url = work.id
+            name = work.title
+            chapter_number = work.chapterNumber()
+            date_upload = work.publishedMillis(ZoneId.systemDefault())
+        }
 
     private fun manga(series: Series) =
         SManga.create().apply {
