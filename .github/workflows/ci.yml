@@ -49,3 +49,9 @@ jobs:
           cache: gradle
       - name: Tests and the package
         run: ./gradlew testDebugUnitTest assembleDebug
+      - name: List of extensions for a release
+        run: |
+          apk=build/outputs/apk/debug/bayun-mihon-debug.apk
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          "$analyzer" manifest print "$apk" > manifest.xml
+          python3 store/extensions.py "v$("$analyzer" manifest version-name "$apk")" manifest.xml
