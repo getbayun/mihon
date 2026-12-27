@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
+import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import okhttp3.OkHttpClient
 import uy.kohesive.injekt.Injekt
@@ -37,6 +38,8 @@ class BayunSource :
     }
     private val api by lazy { BayunApi(store, network.client) }
 
+    private val pages by lazy { NumberedPages(api::series) }
+
     override val client: OkHttpClient get() = api.client
 
     /** Mihon opens it as the website of the source, so it can't be empty before connecting. */
@@ -45,16 +48,23 @@ class BayunSource :
 
     override val supportsLatest = false
 
-    override suspend fun getPopularManga(page: Int): MangasPage {
-        api.server()
-        return MangasPage(emptyList(), hasNextPage = false)
-    }
+    override suspend fun getPopularManga(page: Int) = getSearchManga(page, "", FilterList())
 
     override suspend fun getSearchManga(
         page: Int,
         query: String,
         filters: FilterList,
-    ) = getPopularManga(page)
+    ): MangasPage {
+        val listing = pages.get(page, query.trim())
+        return MangasPage(listing.items.map(::manga), hasNextPage = listing.nextCursor != null)
+    }
+
+    private fun manga(series: Series) =
+        SManga.create().apply {
+            url = series.id
+            title = series.title
+            thumbnail_url = series.cover?.let { baseUrl + it.large }
+        }
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         val link =
