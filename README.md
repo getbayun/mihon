@@ -2,12 +2,26 @@
 
 A [Mihon](https://mihon.app) extension for reading comics from a [Bayun](https://github.com/getbayun/bayun) server.
 
-> **Status: being built.** There is nothing to install yet. The steps are in the [roadmap](https://github.com/orgs/getbayun/projects/1).
+> **Status: early.** The extension works, but the server has no release yet, so for now you have to build it yourself.
 
-## Plan
+You can browse, search and read comics from your own server. You need Mihon 0.20.1 or later.
 
-- Browse, search and read comics from your own server, in Mihon 0.20.1 or later.
-- Connect by pasting one link. The extension never asks for your password.
+## Install
+
+1. In the settings of Mihon, in the part about browsing, open the extension stores and add `https://getbayun.com/mihon/index.json`.
+2. Install Bayun from the list of extensions.
+
+Mihon then also finds new versions.
+
+## Connect
+
+1. On the server, run `bayun admin pair <login> <address>`, with the address that your phone uses. It prints a link that works once, within 10 minutes.
+2. Open the settings of the Bayun extension in Mihon, choose **Connect to a server** and paste the link.
+3. Open Bayun in the list of sources.
+
+The extension never asks for your password. One extension connects to one server. Removing the extension doesn't disconnect the device, because Mihon keeps the connection. To disconnect it, delete the device on the server.
+
+## What to know
 
 Mihon doesn't tell extensions what you have read, so reading in Mihon doesn't change the progress and history on the server. The decisions are in [ADR-0012](https://github.com/getbayun/adr/blob/main/decisions/0012-device-tokens.md), [ADR-0014](https://github.com/getbayun/adr/blob/main/decisions/0014-mihon-first-client.md), [ADR-0078](https://github.com/getbayun/adr/blob/main/decisions/0078-mihon-extension.md) and [ADR-0079](https://github.com/getbayun/adr/blob/main/decisions/0079-publishing-the-mihon-extension.md).
 
