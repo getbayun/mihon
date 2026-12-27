@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: MPL-2.0
+
+package com.getbayun.mihon
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
+
+/** What went wrong, in words that Mihon shows to the person. */
+class BayunException(
+    message: String,
+) : IOException(message)
+
+/** Talks to the server that the device is connected to. */
+class BayunApi(
+    private val store: DeviceStore,
+    client: OkHttpClient,
+) {
+    private val pairing = Mutex()
+
+    /** Adds the token to requests for the server, also for images that Mihon loads by itself. */
+    val client: OkHttpClient = client.newBuilder().addInterceptor(::authorize).build()
+
+    /** The address of the server. Uses a new link first, if there is one. */
+    suspend fun server(): HttpUrl {
+        // Many requests can start together, and the code works only once.
+        pairing.withLock {
+            store.newLink?.let { connect(it) }
+        }
+        val connection = store.connection ?: throw BayunException(NOT_CONNECTED)
+        return connection.server.toHttpUrl()
+    }
+
+    private suspend fun connect(text: String) {
+        val link = ServerLink.parse(text)
+        if (link == null) {
+            store.dropLink()
+            throw BayunException(WRONG_LINK)
+        }
+        val body = json.encodeToString(Pairing(link.code)).toRequestBody(JSON_TYPE)
+        val url =
+            link.server
+                .newBuilder()
+                .addPathSegments("api/v1/tokens/pair")
+                .build()
+        val answer =
+            send(
+                Request
+                    .Builder()
+                    .url(url)
+                    .post(body)
+                    .build(),
+            ) { response ->
+                if (response.code == HTTP_UNAUTHORIZED) null else read<NewToken>(response)
+            }
+        if (answer == null) {
+            store.dropLink()
+            throw BayunException(USED_LINK)
+        }
+        store.saveConnection(Connection(link.server.toString(), answer.token))
+    }
+
+    private fun authorize(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val connection = store.connection
+        // The token of one server must never reach another one.
+        if (connection == null || !request.url.isOn(connection.server.toHttpUrl())) {
+            return chain.proceed(request)
+        }
+        val signed = request.newBuilder().header("Authorization", "Bearer ${connection.token}")
+        return chain.proceed(signed.build())
+    }
+
+    private suspend fun <T> send(
+        request: Request,
+        read: (Response) -> T,
+    ): T = runInterruptible(Dispatchers.IO) { client.newCall(request).execute().use(read) }
+
+    private inline fun <reified T> read(response: Response): T {
+        val text = response.body.string()
+        if (!response.isSuccessful) throw BayunException(problem(response.code, text))
+        return try {
+            json.decodeFromString<T>(text)
+        } catch (_: SerializationException) {
+            throw BayunException(NOT_BAYUN)
+        }
+    }
+
+    private fun problem(
+        status: Int,
+        text: String,
+    ): String {
+        if (status == HTTP_UNAUTHORIZED) return DISCONNECTED
+        return try {
+            val problem = json.decodeFromString<Problem>(text)
+            problem.detail ?: problem.title
+        } catch (_: SerializationException) {
+            // A proxy in front of the server can answer too.
+            "The server answered with the error $status"
+        }
+    }
+
+    private companion object {
+        /** The server can send more than this version knows (ADR-0071). */
+        val json = Json { ignoreUnknownKeys = true }
+        val JSON_TYPE = "application/json".toMediaType()
+
+        const val NOT_CONNECTED = "Paste the link from your server in the settings of this extension"
+        const val WRONG_LINK = "This isn't a link from a Bayun server"
+        const val USED_LINK = "This link was already used or is older than 10 minutes. Create a new one on your server"
+        const val DISCONNECTED = "The server doesn't know this device any more. Connect it with a new link"
+        const val NOT_BAYUN = "This address isn't a Bayun server, or its version doesn't fit this extension"
+
+        fun HttpUrl.isOn(server: HttpUrl) = scheme == server.scheme && host == server.host && port == server.port
+    }
+}
