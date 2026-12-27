@@ -97,6 +97,32 @@ class BayunApiTest {
         }
 
     @Test
+    fun `all parts of a long series are read`() =
+        runBlocking {
+            connect()
+            val work = """{"title":"","number":null,"number_unit":null,"published":null"""
+            answer(200, """{"items":[$work,"id":"1"}],"next_cursor":"x"}""")
+            answer(200, """{"items":[$work,"id":"2"}],"next_cursor":null}""")
+
+            assertEquals(listOf("1", "2"), api.works("7").map { it.id })
+            server.takeRequest()
+            assertEquals("GET /api/v1/works?series_id=7&limit=200&cursor=x HTTP/1.1", server.takeRequest().requestLine)
+        }
+
+    @Test
+    fun `the first edition with pages is opened`() =
+        runBlocking {
+            connect()
+            answer(200, """{"editions":[{"renditions":[{"id":"3"}]},{"renditions":[{"id":"4"},{"id":"5"}]}]}""")
+            answer(200, """{"capabilities":["file"],"pages":[]}""")
+            val size = """{"width":null,"height":null}"""
+            answer(200, """{"capabilities":["pages"],"pages":[$size,$size]}""")
+
+            val expected = (0..1).map { server.url("/api/v1/renditions/4/pages/$it").toString() }
+            assertEquals(expected, api.pages("9"))
+        }
+
+    @Test
     fun `the person sees why a request failed`() {
         connect()
         answer(404, """{"type":"about:blank","title":"Not found","status":404,"detail":null}""")
