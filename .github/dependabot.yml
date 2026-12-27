@@ -11,6 +11,8 @@ updates:
       # These have to match what Mihon provides, see gradle/libs.versions.toml.
       - dependency-name: com.github.mihonapp:tachiyomix
       - dependency-name: com.squareup.okhttp3:okhttp
+      # It shares its version with okhttp.
+      - dependency-name: com.squareup.okhttp3:mockwebserver3
       - dependency-name: org.jetbrains.kotlin:kotlin-stdlib
       - dependency-name: org.jetbrains.kotlinx:kotlinx-coroutines-core
       - dependency-name: org.jetbrains.kotlinx:kotlinx-serialization-json
