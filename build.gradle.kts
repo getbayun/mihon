@@ -19,6 +19,15 @@ android {
         versionName = "0.1.0"
     }
 
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+    }
+
     lint {
         warningsAsErrors = true
         // Dependabot looks after versions. A new release of a library must not break CI by itself.
@@ -36,6 +45,11 @@ kotlin {
 
 dependencies {
     compileOnly(libs.bundles.provided.by.mihon)
+
+    testImplementation(libs.bundles.provided.by.mihon)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.mockwebserver)
+    testRuntimeOnly(libs.junit.launcher)
 }
 
 detekt {
