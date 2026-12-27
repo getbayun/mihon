@@ -45,6 +45,30 @@ class BayunApi(
         return connection.server.toHttpUrl()
     }
 
+    /** One part of the list of series. Without a query, all of them. */
+    suspend fun series(
+        query: String,
+        cursor: String?,
+    ): Listing<Series> =
+        get("series") {
+            // The server refuses an empty query (ADR-0071).
+            if (query.isNotBlank()) addQueryParameter("q", query)
+            if (cursor != null) addQueryParameter("cursor", cursor)
+        }
+
+    private suspend inline fun <reified T> get(
+        path: String,
+        parameters: HttpUrl.Builder.() -> Unit = {},
+    ): T {
+        val url =
+            server()
+                .newBuilder()
+                .addPathSegments("api/v1/$path")
+                .apply(parameters)
+                .build()
+        return send(Request.Builder().url(url).build()) { read<T>(it) }
+    }
+
     private suspend fun connect(text: String) {
         val link = ServerLink.parse(text)
         if (link == null) {

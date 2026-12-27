@@ -82,6 +82,32 @@ class BayunApiTest {
     }
 
     @Test
+    fun `a search asks for the typed text`() =
+        runBlocking {
+            connect()
+            answer(200, """{"items":[{"id":"7","title":"Senvar","cover":null,"new":1}],"next_cursor":"x y"}""")
+            answer(200, """{"items":[],"next_cursor":null}""")
+
+            val listing = api.series("sen & var", null)
+            api.series("", listing.nextCursor)
+
+            assertEquals("Senvar", listing.items.single().title)
+            assertEquals("GET /api/v1/series?q=sen%20%26%20var HTTP/1.1", server.takeRequest().requestLine)
+            assertEquals("GET /api/v1/series?cursor=x%20y HTTP/1.1", server.takeRequest().requestLine)
+        }
+
+    @Test
+    fun `the person sees why a request failed`() {
+        connect()
+        answer(404, """{"type":"about:blank","title":"Not found","status":404,"detail":null}""")
+        assertEquals("Not found", failure { api.series("", null) })
+        answer(401, "{}")
+        assertTrue("new link" in failure { api.series("", null) })
+        answer(200, "<html>Welcome</html>")
+        assertTrue("isn't a Bayun server" in failure { api.series("", null) })
+    }
+
+    @Test
     fun `only the connected server gets the token`() {
         connect()
         MockWebServer().use { other ->
