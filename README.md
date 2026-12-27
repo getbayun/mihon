@@ -8,7 +8,9 @@ You can browse, search and read comics from your own server. You need Mihon 0.20
 
 ## Install
 
-1. In the settings of Mihon, in the part about browsing, open the extension stores and add `https://getbayun.com/mihon/index.json`.
+[![Add to Mihon](store/add-to-mihon.svg)](https://getbayun.com/mihon/)
+
+1. Open the page above on your device and tap **Add to Mihon**. You can also add `https://getbayun.com/mihon/index.json` by hand, in the settings of Mihon under extension stores.
 2. Install Bayun from the list of extensions.
 
 Mihon then also finds new versions.

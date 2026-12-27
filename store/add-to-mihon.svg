@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="172" height="44" role="img" aria-label="Add to Mihon">
+  <rect width="172" height="44" rx="8" fill="#0b1f1c"/>
+  <rect x="0.5" y="0.5" width="171" height="43" rx="7.5" fill="none" stroke="#8fb5a6"/>
+  <text x="86" y="28" fill="#fff" font-family="system-ui, sans-serif" font-size="17" font-weight="700" text-anchor="middle">Add to Mihon</text>
+</svg>
