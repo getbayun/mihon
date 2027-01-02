@@ -17,7 +17,7 @@ Mihon then also finds new versions.
 
 ## Connect
 
-1. On the server, run `bayun admin pair <login> <address>`, with the address that your phone uses. It prints a link that works once, within 10 minutes.
+1. In the Bayun app, open **Settings**, then **Connect a device**, and create a link. If it asks who will use the device, choose one person, not everyone. You can also run `bayun admin pair <login> <address>` on the server, with the address that your phone uses. The link works once, within 10 minutes.
 2. Open the settings of the Bayun extension in Mihon, choose **Connect to a server** and paste the link.
 3. Open Bayun in the list of sources.
 
