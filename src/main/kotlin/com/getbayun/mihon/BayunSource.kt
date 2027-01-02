@@ -115,7 +115,7 @@ class BayunSource :
                 title = "Connect to a server"
                 summary = summary()
                 dialogTitle = "Link from your server"
-                dialogMessage = "Create it on the server with: bayun admin pair <login> <address>"
+                dialogMessage = "Create it in the Bayun app, in Settings under Connect a device"
                 setOnPreferenceChangeListener { preference, value ->
                     val text = value.toString()
                     if (ServerLink.parse(text) == null) {
