@@ -25,7 +25,7 @@ The extension never asks for your password. One extension connects to one server
 
 ## What to know
 
-Mihon doesn't tell extensions what you have read, so reading in Mihon doesn't change the progress and history on the server. The decisions are in [ADR-0012](https://github.com/getbayun/adr/blob/main/decisions/0012-device-tokens.md), [ADR-0014](https://github.com/getbayun/adr/blob/main/decisions/0014-mihon-first-client.md), [ADR-0078](https://github.com/getbayun/adr/blob/main/decisions/0078-mihon-extension.md) and [ADR-0079](https://github.com/getbayun/adr/blob/main/decisions/0079-publishing-the-mihon-extension.md).
+Mihon doesn't tell extensions what you have read, so reading in Mihon doesn't change the progress and history on the server. The [Bayun app](https://github.com/getbayun/bayun#the-app) saves both. The decisions are in [ADR-0012](https://github.com/getbayun/adr/blob/main/decisions/0012-device-tokens.md), [ADR-0014](https://github.com/getbayun/adr/blob/main/decisions/0014-mihon-first-client.md), [ADR-0078](https://github.com/getbayun/adr/blob/main/decisions/0078-mihon-extension.md) and [ADR-0079](https://github.com/getbayun/adr/blob/main/decisions/0079-publishing-the-mihon-extension.md).
 
 ## Build
 
