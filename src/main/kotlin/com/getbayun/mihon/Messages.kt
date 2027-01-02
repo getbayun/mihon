@@ -23,6 +23,11 @@ internal class Problem(
     val detail: String?,
 )
 
+@Serializable
+internal class Profile(
+    val id: String,
+)
+
 /** A part of a list. */
 @Serializable
 class Listing<T>(

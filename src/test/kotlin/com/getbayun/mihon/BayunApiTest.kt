@@ -33,7 +33,7 @@ class BayunApiTest {
         body: String,
     ) = server.enqueue(MockResponse(code = status, body = body))
 
-    private fun connect() = store.saveConnection(Connection(server.url("/").toString(), "secret"))
+    private fun connect() = store.saveConnection(Connection(server.url("/").toString(), "secret", ""))
 
     private fun failure(block: suspend () -> Unit): String {
         val exception = assertThrows<BayunException> { runBlocking { block() } }
@@ -45,16 +45,39 @@ class BayunApiTest {
         runBlocking {
             store.saveLink(server.url("/connect").toString() + "#K7QP-2M9X")
             answer(201, """{"token":"secret","device":{"id":"1"}}""")
+            answer(403, "{}")
 
             List(5) { async { api.server() } }.awaitAll()
 
-            assertEquals(1, server.requestCount)
+            assertEquals(2, server.requestCount)
             val request = server.takeRequest()
             assertEquals("POST /api/v1/tokens/pair HTTP/1.1", request.requestLine)
             assertEquals("""{"code":"K7QP-2M9X"}""", request.body?.utf8())
-            assertEquals(Connection(server.url("/").toString(), "secret"), store.connection)
+            assertEquals(Connection(server.url("/").toString(), "secret", ""), store.connection)
             assertNull(store.newLink)
         }
+
+    @Test
+    fun `the only profile of the account reads`() =
+        runBlocking {
+            store.saveConnection(Connection(server.url("/").toString(), "secret"))
+            answer(200, """{"items":[{"id":"7","name":"Ada"}],"next_cursor":null}""")
+            repeat(2) { answer(200, """{"items":[],"next_cursor":null}""") }
+
+            repeat(2) { api.series("", null) }
+
+            assertEquals("GET /api/v1/profiles HTTP/1.1", server.takeRequest().requestLine)
+            repeat(2) { assertEquals("7", server.takeRequest().headers["X-Profile-Id"]) }
+        }
+
+    @Test
+    fun `a link for many profiles isn't enough`() {
+        store.saveConnection(Connection(server.url("/").toString(), "secret"))
+        answer(200, """{"items":[{"id":"7","name":"Ada"},{"id":"8","name":"Jan"}],"next_cursor":null}""")
+
+        assertTrue("for all profiles" in failure { api.series("", null) })
+        assertNull(store.connection?.profile)
+    }
 
     @Test
     fun `a used link leaves the old connection`() {
@@ -169,5 +192,9 @@ private class MemoryStore : DeviceStore {
     override fun saveConnection(connection: Connection) {
         this.connection = connection
         newLink = null
+    }
+
+    override fun saveProfile(profile: String) {
+        connection = connection?.copy(profile = profile)
     }
 }

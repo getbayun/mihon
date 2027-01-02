@@ -18,6 +18,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 
 /** What went wrong, in words that Mihon shows to the person. */
@@ -40,6 +41,7 @@ class BayunApi(
         // Many requests can start together, and the code works only once.
         pairing.withLock {
             store.newLink?.let { connect(it) }
+            store.connection?.let { if (it.profile == null) chooseProfile(it) }
         }
         val connection = store.connection ?: throw BayunException(NOT_CONNECTED)
         return connection.server.toHttpUrl()
@@ -129,6 +131,26 @@ class BayunApi(
         store.saveConnection(Connection(link.server.toString(), answer.token))
     }
 
+    /**
+     * A link from the Bayun app can be for the whole account, and then the server wants to know who reads
+     * (ADR-0032). Mihon has nobody to ask, so only an account with one profile will do.
+     */
+    private suspend fun chooseProfile(connection: Connection) {
+        val url =
+            connection.server
+                .toHttpUrl()
+                .newBuilder()
+                .addPathSegments("api/v1/profiles")
+                .build()
+        val profiles =
+            send(Request.Builder().url(url).build()) { response ->
+                // A device for one profile can't see the list, and doesn't have to name its profile.
+                if (response.code == HTTP_FORBIDDEN) null else read<Listing<Profile>>(response).items
+            }
+        if (profiles != null && profiles.size != 1) throw BayunException(MANY_PROFILES)
+        store.saveProfile(profiles?.single()?.id.orEmpty())
+    }
+
     private fun authorize(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val connection = store.connection
@@ -137,6 +159,7 @@ class BayunApi(
             return chain.proceed(request)
         }
         val signed = request.newBuilder().header("Authorization", "Bearer ${connection.token}")
+        if (!connection.profile.isNullOrEmpty()) signed.header("X-Profile-Id", connection.profile)
         return chain.proceed(signed.build())
     }
 
@@ -155,20 +178,6 @@ class BayunApi(
         }
     }
 
-    private fun problem(
-        status: Int,
-        text: String,
-    ): String {
-        if (status == HTTP_UNAUTHORIZED) return DISCONNECTED
-        return try {
-            val problem = json.decodeFromString<Problem>(text)
-            problem.detail ?: problem.title
-        } catch (_: SerializationException) {
-            // A proxy in front of the server can answer too.
-            "The server answered with the error $status"
-        }
-    }
-
     private companion object {
         /** The server can send more than this version knows (ADR-0071). */
         val json = Json { ignoreUnknownKeys = true }
@@ -181,8 +190,23 @@ class BayunApi(
         const val WRONG_LINK = "This isn't a link from a Bayun server"
         const val USED_LINK = "This link was already used or is older than 10 minutes. Create a new one on your server"
         const val DISCONNECTED = "The server doesn't know this device any more. Connect it with a new link"
+        const val MANY_PROFILES = "This link is for all profiles. Create a new one for the profile that reads in Mihon"
         const val NO_PAGES = "Mihon can't show this format"
         const val NOT_BAYUN = "This address isn't a Bayun server, or its version doesn't fit this extension"
+
+        fun problem(
+            status: Int,
+            text: String,
+        ): String {
+            if (status == HTTP_UNAUTHORIZED) return DISCONNECTED
+            return try {
+                val problem = json.decodeFromString<Problem>(text)
+                problem.detail ?: problem.title
+            } catch (_: SerializationException) {
+                // A proxy in front of the server can answer too.
+                "The server answered with the error $status"
+            }
+        }
 
         fun HttpUrl.isOn(server: HttpUrl) = scheme == server.scheme && host == server.host && port == server.port
     }

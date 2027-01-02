@@ -10,6 +10,8 @@ data class Connection(
     /** The address of the server, which ends with a slash. */
     val server: String,
     val token: String,
+    /** The ID of the person who reads, empty when the server knows it by itself, or `null` before we ask. */
+    val profile: String? = null,
 )
 
 /** What the extension remembers between starts of Mihon. */
@@ -27,6 +29,9 @@ interface DeviceStore {
 
     /** Replaces the old connection and forgets the link, both or none. */
     fun saveConnection(connection: Connection)
+
+    /** Adds the profile to the connection. */
+    fun saveProfile(profile: String)
 }
 
 /**
@@ -40,7 +45,7 @@ class PreferencesDeviceStore(
         get() {
             val server = preferences.getString(SERVER, null) ?: return null
             val token = preferences.getString(TOKEN, null) ?: return null
-            return Connection(server, token)
+            return Connection(server, token, preferences.getString(PROFILE, null))
         }
 
     override val newLink: String?
@@ -54,8 +59,11 @@ class PreferencesDeviceStore(
         save {
             putString(SERVER, connection.server)
             putString(TOKEN, connection.token)
+            putString(PROFILE, connection.profile)
             remove(LINK)
         }
+
+    override fun saveProfile(profile: String) = save { putString(PROFILE, profile) }
 
     // The code works once, so a token that is lost when Android stops Mihon can't be had again.
     @SuppressLint("ApplySharedPref", "UseKtx")
@@ -66,6 +74,7 @@ class PreferencesDeviceStore(
     private companion object {
         const val SERVER = "server"
         const val TOKEN = "token"
+        const val PROFILE = "profile"
         const val LINK = "link"
     }
 }
